@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PA 交易台" />
+  <meta name="theme-color" content="#020617" />
+  <title>Price Action 交易工作台 Pro｜三圖客觀審圖・倉位・R:R・日誌</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 1024px) {
+      body { padding-bottom: 2rem; }
+    }
+    .font-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="candlestick-chart" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Price Action 交易工作台</h1>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">PRO</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">三時空審圖・倉位 R:R・0.618・期望值日誌</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav + Utility Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <nav class="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800" aria-label="主頁分頁">
+          <button id="tab-workbench" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+            計算＋三圖＋自檢
+          </button>
+          <button id="tab-journal" type="button" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+            <span>交易日誌</span>
+            <span id="journal-count-badge" class="font-num text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+          </button>
+        </nav>
+
+        <button id="open-api-modal-btn" type="button" title="AI 審圖 API 設定" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-semibold">
+          <i data-lucide="sparkles" class="w-4 h-4 text-cyan-500"></i>
+          <span class="hidden sm:inline">AI 審圖設定</span>
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+
+        <button id="open-iphone-modal-btn" type="button" title="iPhone 安裝成 App 教學" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-semibold">
+          <i data-lucide="smartphone" class="w-4 h-4 text-emerald-500"></i>
+          <span class="hidden sm:inline">iPhone 用法</span>
+        </button>
+
+        <button id="theme-toggle" type="button" title="切換深色／淺色模式" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+          <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
+
+    <!-- Risk Redline Status Strip -->
+    <section class="mb-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">帳戶資金 (Account)</p>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-xs font-semibold text-slate-400">$</span>
+            <input id="account-balance" type="number" step="100" min="1" value="10000" class="font-num w-28 bg-transparent text-base font-bold text-slate-900 dark:text-white focus:outline-none border-b border-dashed border-slate-300 dark:border-slate-700 focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">單筆風控預設</p>
+          <div class="flex items-center gap-1 mt-1">
+            <button type="button" data-risk="1" class="risk-preset-btn px-2 py-1 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-500 transition-colors">1% 細注</button>
+            <button type="button" data-risk="2" class="risk-preset-btn px-2 py-1 rounded-md text-[11px] font-semibold border border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors">2% 主注</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">單日風險紅線（≤ 5% 收工）</span>
+          <span id="daily-risk-label" class="font-num font-semibold text-emerald-600 dark:text-emerald-400">0.0% / 5.0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="daily-risk-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="daily-risk-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">今日狀態安全，可按計劃執行。</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">單週風險紅線（≤ 10% 收工）</span>
+          <span id="weekly-risk-label" class="font-num font-semibold text-emerald-600 dark:text-emerald-400">0.0% / 10.0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="weekly-risk-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="weekly-risk-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">本週累計虧損仍在安全範圍內。</p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: WORKBENCH -->
+    <div id="view-workbench" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column (7 cols): Calculator + 3-Timeframe Chart Audit + Fib -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Card 1: Position Size & R:R Calculator -->
+        <section id="sec-calc" class="scroll-mt-20 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="calculator" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold">倉位與盈虧比（R:R）計算機</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">硬規定：R:R ≥ 1:1.5；行 1R 推保本；中途支持阻力可減倉</p>
+              </div>
+            </div>
+            <div id="rr-status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              合規 ✅ R:R ≥ 1.5
+            </div>
+          </div>
+
+          <!-- Top Row: Symbol, Direction, Execution Mode -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
+            <div>
+              <label for="calc-symbol" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">交易資產</label>
+              <input id="calc-symbol" type="text" value="XAUUSD" placeholder="如 XAUUSD / BTCUSD" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+
+            <div>
+              <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">方向（升／跌）</span>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                <button id="dir-long" type="button" class="dir-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition-all">買升 ▲</button>
+                <button id="dir-short" type="button" class="dir-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">買跌 ▼</button>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">執行方式</span>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                <button id="exec-left" type="button" class="exec-btn py-1.5 rounded-lg text-[11px] font-bold bg-cyan-500 text-white shadow-sm transition-all">左側直掛</button>
+                <button id="exec-right" type="button" class="exec-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">右側等動能</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inputs Row: Risk %, Entry, SL, TP -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+            <div>
+              <label for="calc-risk-pct" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">單筆風險 (%)</label>
+              <input id="calc-risk-pct" type="number" step="0.25" min="0.1" max="20" value="2" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="calc-entry" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">入場價 (Entry)</label>
+              <input id="calc-entry" type="number" step="any" value="2650.00" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="calc-sl" class="block text-xs font-medium text-rose-500 dark:text-rose-400 mb-1">止損價 (SL)</label>
+              <input id="calc-sl" type="number" step="any" value="2635.00" class="font-num w-full px-3 py-2 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/60 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="calc-tp" class="block text-xs font-medium text-emerald-600 dark:text-emerald-400 mb-1">最終目標 (TP)</label>
+              <input id="calc-tp" type="number" step="any" value="2685.00" class="font-num w-full px-3 py-2 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Pro Row: Partial TP1 + Session + Emotion + Process Grade -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800">
+            <div>
+              <label for="calc-tp1" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">中途減倉 TP1（選填）</label>
+              <input id="calc-tp1" type="number" step="any" placeholder="如 2668.00" class="font-num w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label for="calc-session" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">交易時段</label>
+              <select id="calc-session" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                <option value="歐盤">歐盤 (15:00+)</option>
+                <option value="美盤">美盤 (19:30+)</option>
+                <option value="亞盤">亞盤</option>
+              </select>
+            </div>
+            <div>
+              <label for="calc-emotion" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">當刻心態狀態</label>
+              <select id="calc-emotion" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                <option value="冷靜按計劃">冷靜按計劃</option>
+                <option value="猶豫遲入">猶豫遲入</option>
+                <option value="FOMO 追價">⚠️ FOMO 追價</option>
+                <option value="報復心態">🚨 報復心態</option>
+                <option value="疲倦分心">⚠️ 疲倦分心</option>
+              </select>
+            </div>
+            <div>
+              <label for="calc-grade" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">紀律執行評級</label>
+              <select id="calc-grade" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                <option value="A">A 級（完美跟規則）</option>
+                <option value="B">B 級（大致合規）</option>
+                <option value="C">C 級（有妥協）</option>
+                <option value="F">F 級（違規衝動）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Validation Alert -->
+          <div id="calc-warning" class="hidden mb-4 px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400 font-medium flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+            <span id="calc-warning-text"></span>
+          </div>
+
+          <!-- Visual R:R Bar -->
+          <div class="mb-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
+              <span>止損距離: <strong id="vis-sl-dist" class="font-num text-rose-500">-15.00</strong></span>
+              <span>1R 保本價: <strong id="vis-be-price" class="font-num text-amber-500">2665.00</strong></span>
+              <span id="vis-tp1-wrap" class="hidden">TP1 減半倉綜合 R: <strong id="vis-blended-rr" class="font-num text-cyan-500">--</strong></span>
+              <span>目標距離: <strong id="vis-tp-dist" class="font-num text-emerald-500">+35.00</strong></span>
+            </div>
+            <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800">
+              <div id="vis-bar-risk" class="h-full bg-rose-500 transition-all duration-300" style="width: 30%"></div>
+              <div class="w-0.5 h-full bg-white dark:bg-slate-950 shrink-0"></div>
+              <div id="vis-bar-reward" class="h-full bg-emerald-500 transition-all duration-300" style="width: 70%"></div>
+            </div>
+          </div>
+
+          <!-- KPI Output Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">盈虧比 (R:R)</p>
+              <p id="out-rr" class="font-num text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">1 : 2.33</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">建議倉位 (單位)</p>
+              <p id="out-units" class="font-num text-lg font-bold text-slate-900 dark:text-white mt-0.5">13.33</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">最大虧損 (1R)</p>
+              <p id="out-risk-amt" class="font-num text-lg font-bold text-rose-500 mt-0.5">-$200.00</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">預期利潤</p>
+              <p id="out-reward-amt" class="font-num text-lg font-bold text-emerald-500 mt-0.5">+$466.67</p>
+            </div>
+          </div>
+
+          <!-- Notes + Log Action -->
+          <div class="space-y-3">
+            <div>
+              <label for="calc-notes" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">潛在軌跡／升禁跌禁筆記（選填）</label>
+              <input id="calc-notes" type="text" placeholder="例：1H 升禁 + 0.618 共鳴，左側直掛，到前高減倉" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button id="copy-plan-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>複製交易部署摘要</span>
+              </button>
+              <button id="log-trade-btn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm transition-colors flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>寫入交易日誌（連三圖存檔）</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: 3-Timeframe Chart Upload & Objective AI / Local Audit -->
+        <section id="sec-charts" class="scroll-mt-20 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold">大・中・細三時空圖匯入與客觀審圖</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">支援 iPhone 相簿／電腦截圖，寫入日誌時自動跟單存檔</p>
+              </div>
+            </div>
+            <button id="clear-charts-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-500 dark:text-slate-400 transition-colors">
+              清空三圖
+            </button>
+          </div>
+
+          <!-- 3 Upload Slots -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <!-- HTF -->
+            <div class="chart-slot rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">大時空（1D / 4H）</span>
+                <button type="button" data-remove-chart="htf" class="remove-chart-btn hidden text-slate-400 hover:text-rose-500" title="移除圖片">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="preview-htf" class="relative h-28 rounded-lg overflow-hidden bg-slate-200/60 dark:bg-slate-900 flex items-center justify-center text-center">
+                <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 transition-colors">
+                  <i data-lucide="image-plus" class="w-5 h-5 mb-1"></i>
+                  <span class="text-[11px] font-medium">點擊上傳大時空圖</span>
+                  <input id="upload-htf" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- MTF -->
+            <div class="chart-slot rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">中時空（1H）</span>
+                <button type="button" data-remove-chart="mtf" class="remove-chart-btn hidden text-slate-400 hover:text-rose-500" title="移除圖片">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="preview-mtf" class="relative h-28 rounded-lg overflow-hidden bg-slate-200/60 dark:bg-slate-900 flex items-center justify-center text-center">
+                <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 transition-colors">
+                  <i data-lucide="image-plus" class="w-5 h-5 mb-1"></i>
+                  <span class="text-[11px] font-medium">點擊上傳中時空圖</span>
+                  <input id="upload-mtf" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- LTF -->
+            <div class="chart-slot rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">細時空（15m / 30m）</span>
+                <button type="button" data-remove-chart="ltf" class="remove-chart-btn hidden text-slate-400 hover:text-rose-500" title="移除圖片">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="preview-ltf" class="relative h-28 rounded-lg overflow-hidden bg-slate-200/60 dark:bg-slate-900 flex items-center justify-center text-center">
+                <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 transition-colors">
+                  <i data-lucide="image-plus" class="w-5 h-5 mb-1"></i>
+                  <span class="text-[11px] font-medium">點擊上傳細時空圖</span>
+                  <input id="upload-ltf" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button id="run-ai-audit-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-600 hover:to-emerald-600 text-white shadow-sm transition-all flex items-center gap-1.5">
+              <i data-lucide="scan-eye" class="w-4 h-4"></i>
+              <span>AI 視覺客觀審圖（自動評 Checklist）</span>
+            </button>
+            <button id="run-local-audit-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span>本地量化風控評估（免 API）</span>
+            </button>
+            <button id="copy-audit-prompt-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1.5">
+              <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+              <span>複製三圖審圖 Prompt</span>
+            </button>
+          </div>
+
+          <!-- Objective Assessment Result Box -->
+          <div id="audit-result-box" class="hidden rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="audit-mode-tag" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">客觀評估報告</span>
+                <span id="audit-score-badge" class="font-num text-xs font-bold text-slate-900 dark:text-white">綜合評分：-- / 100</span>
+              </div>
+              <span id="audit-pass-summary" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"></span>
+            </div>
+            <p id="audit-verdict" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            <div>
+              <p class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mb-1.5 flex items-center gap-1">
+                <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i>
+                <span>客觀風險提示（必須注意）</span>
+              </p>
+              <ul id="audit-risks-list" class="space-y-1 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3: Fibonacci 0.618 / 0.8 / 0.88 Calculator -->
+        <section id="sec-fib" class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="percent" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold">黃金分割計算機（0.618 / 0.8 / 0.88）</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">輸入波段實數高低點，核對升禁／跌禁實質共鳴</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+              <button id="fib-mode-up" type="button" class="fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition-all">買升回調</button>
+              <button id="fib-mode-down" type="button" class="fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">買跌反彈</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label id="fib-start-label" for="fib-start" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">波段起點（低點 1.0）</label>
+              <input id="fib-start" type="number" step="any" value="2610.00" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500" />
+            </div>
+            <div>
+              <label id="fib-end-label" for="fib-end" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">波段終點（高點 0.0）</label>
+              <input id="fib-end" type="number" step="any" value="2690.00" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 mb-3">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th class="text-left py-2 px-3 font-semibold">回調比例</th>
+                  <th class="text-left py-2 px-3 font-semibold">用途說明</th>
+                  <th class="text-right py-2 px-3 font-semibold">精準價位</th>
+                </tr>
+              </thead>
+              <tbody id="fib-levels-body" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="apply-fib-088" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-colors">
+              套用到計算機（0.618 入場 / 0.88 止損）
+            </button>
+            <button id="apply-fib-100" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors">
+              套用到計算機（0.618 入場 / 1.0 止損）
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column (5 cols): Pre-Trade Checklist -->
+      <aside id="sec-checklist" class="scroll-mt-20 lg:col-span-5 lg:sticky lg:top-20">
+        <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold">入場前強制自檢清單</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">可手動核對，或按「審圖」自動評估勾選</p>
+              </div>
+            </div>
+            <button id="reset-checklist-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors">
+              重設
+            </button>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mb-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700 dark:text-slate-300">自檢完成度</span>
+              <span id="checklist-progress-text" class="font-num font-bold text-amber-500">1 / 5（未達標）</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="checklist-progress-bar" class="h-full rounded-full bg-amber-500 transition-all duration-300" style="width: 20%"></div>
+            </div>
+          </div>
+
+          <!-- Checklist Items -->
+          <div id="checklist-container" class="space-y-2.5">
+            <!-- Core 1 -->
+            <label class="checklist-card flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-cyan-500/50 cursor-pointer transition-all">
+              <input id="chk-fib" type="checkbox" data-check="fib" class="chk-item mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0" />
+              <div class="text-xs leading-relaxed flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-900 dark:text-white">1. 真算 0.618 ＋ 核對實質共鳴</p>
+                  <span id="badge-fib" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">已用實數高低點計出 0.618／0.8，並確認該價位有真正價格互換區、突破區或「升禁／跌禁」，絕唔憑空話共鳴。</p>
+                <p id="note-fib" class="hidden mt-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400"></p>
+              </div>
+            </label>
+
+            <!-- Core 2 -->
+            <label class="checklist-card flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-cyan-500/50 cursor-pointer transition-all">
+              <input id="chk-regime" type="checkbox" data-check="regime" class="chk-item mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0" />
+              <div class="text-xs leading-relaxed flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-900 dark:text-white">2. 定性趨勢定橫行（通道＝橫行）</p>
+                  <span id="badge-regime" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">確認並非喺通道頂／阻力下橫行盲目追升追跌；通道只喺頂底出手，大時空支持不買跌、阻力不買升。</p>
+                <p id="note-regime" class="hidden mt-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400"></p>
+              </div>
+            </label>
+
+            <!-- Core 3 -->
+            <label class="checklist-card flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-cyan-500/50 cursor-pointer transition-all">
+              <input id="chk-rr" type="checkbox" data-check="rr" class="chk-item mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0" />
+              <div class="text-xs leading-relaxed flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-900 dark:text-white">3. 硬算 R:R ≥ 1:1.5</p>
+                  <span id="chk-rr-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">自動通過</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">已按最近大阻力／支持實計目標，唔夠 1:1.5 一律放棄，絕唔勉強入場。</p>
+                <p id="note-rr" class="hidden mt-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400"></p>
+              </div>
+            </label>
+
+            <!-- Core 4 -->
+            <label class="checklist-card flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-cyan-500/50 cursor-pointer transition-all">
+              <input id="chk-wave" type="checkbox" data-check="wave" class="chk-item mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0" />
+              <div class="text-xs leading-relaxed flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-900 dark:text-white">4. 確認波段位置與左右側條件</p>
+                  <span id="badge-wave" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">只參與 1/2 或 A/B 段（避開終結段）；左側直掛確認只剩 2 軌跡，右側已等細時空動能確認。</p>
+                <p id="note-wave" class="hidden mt-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400"></p>
+              </div>
+            </label>
+
+            <!-- Core 5 -->
+            <label class="checklist-card flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-cyan-500/50 cursor-pointer transition-all">
+              <input id="chk-risk" type="checkbox" data-check="risk" class="chk-item mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0" />
+              <div class="text-xs leading-relaxed flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-900 dark:text-white">5. 嚴守風控紅線與推保本計劃</p>
+                  <span id="badge-risk" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">主注 ≤ 2%（Double Tap 1%）、未觸及單日 5%／單週 10% 收工線，並已記低行 1R 推保本價位。</p>
+                <p id="note-risk" class="hidden mt-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-400"></p>
+              </div>
+            </label>
+          </div>
+
+          <!-- Gate Status Banner -->
+          <div id="gate-banner" class="mt-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300 font-medium flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+            <span>尚有未核對項目，建議完成全部 5 項自檢先落單。</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- VIEW 2: TRADING JOURNAL -->
+    <div id="view-journal" class="hidden space-y-5">
+
+      <!-- Journal Stats KPIs (Pro Trader Metrics) -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400">總交易紀錄</p>
+          <p id="stat-total" class="font-num text-2xl font-bold mt-1">0</p>
+          <p id="stat-breakdown" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">贏 0 ・ 輸 0 ・ 保本 0 ・ 進行中 0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400">已平倉勝率</p>
+          <p id="stat-winrate" class="font-num text-2xl font-bold text-cyan-600 dark:text-cyan-400 mt-1">--%</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">不包含進行中交易</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400">每筆期望值 (Expectancy)</p>
+          <p id="stat-expectancy" class="font-num text-2xl font-bold text-amber-500 mt-1">-- R</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">正數代表系統長遠賺錢</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400">累計盈虧 (金額 / R)</p>
+          <p id="stat-pnl" class="font-num text-2xl font-bold text-slate-900 dark:text-white mt-1">$0.00</p>
+          <p id="stat-total-r" class="font-num text-[11px] text-slate-500 dark:text-slate-400 mt-1">0.00 R</p>
+        </div>
+        <div class="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400">平均 R:R / 紀律</p>
+          <p id="stat-avg-rr" class="font-num text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">--</p>
+          <p id="stat-audit-rate" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">自檢全過：--% ・ A級：--%</p>
+        </div>
+      </section>
+
+      <!-- Equity Curve Chart -->
+      <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold">累計 R 績效曲線（Equity Curve）</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">追蹤已平倉交易嘅累計 R 走勢，檢視系統穩定度</p>
+          </div>
+          <span id="curve-status-badge" class="font-num text-xs font-semibold text-slate-500 dark:text-slate-400">暫無平倉數據</span>
+        </div>
+        <div class="relative h-52 w-full">
+          <canvas id="equity-chart"></canvas>
+        </div>
+      </section>
+
+      <!-- Toolbar: Filter + Import/Export -->
+      <section class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-1.5" id="journal-filters">
+            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">全部</button>
+            <button type="button" data-filter="open" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">進行中</button>
+            <button type="button" data-filter="win" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">贏</button>
+            <button type="button" data-filter="loss" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">輸</button>
+            <button type="button" data-filter="be" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">保本</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="load-sample-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors">
+              載入示範紀錄
+            </button>
+            <button id="export-csv-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>匯出 CSV</span>
+            </button>
+            <label class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>匯入 JSON</span>
+              <input id="import-json-input" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="export-json-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors">
+              備份 JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Journal List -->
+        <div id="journal-list" class="space-y-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (iPhone App Feel) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 safe-bottom" aria-label="手機底部導覽">
+    <div class="grid grid-cols-4 h-14 max-w-md mx-auto">
+      <button type="button" data-mobile-nav="calc" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+        <i data-lucide="calculator" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">計算</span>
+      </button>
+      <button type="button" data-mobile-nav="charts" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">三圖審圖</span>
+      </button>
+      <button type="button" data-mobile-nav="checklist" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">自檢</span>
+      </button>
+      <button type="button" data-mobile-nav="journal" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 relative">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">日誌</span>
+        <span id="mobile-journal-badge" class="hidden absolute top-1.5 right-6 font-num text-[9px] px-1 rounded-full bg-emerald-500 text-white font-bold">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- API Settings Modal -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-cyan-500"></i>
+          <span>AI 視覺審圖 API 設定</span>
+        </h3>
+        <button id="close-api-modal" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        API Key 只會儲存喺你自己裝置嘅瀏覽器本地（localStorage），直接連去你所揀嘅官方視覺模型幫你客觀評分三時空圖。如果你身處香港唔想開 VPN，可以揀「OpenAI 相容 API（如 OpenRouter）」。
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label for="api-provider" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">供應商模式</label>
+          <select id="api-provider" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold">
+            <option value="gemini">Google Gemini API（需支援地區或 VPN）</option>
+            <option value="openai_compat">OpenAI 相容 API（如 OpenRouter — 香港免 VPN）</option>
+          </select>
+        </div>
+        <div id="api-endpoint-wrap" class="hidden">
+          <label for="api-endpoint" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">API Endpoint URL</label>
+          <input id="api-endpoint" type="url" value="https://openrouter.ai/api/v1/chat/completions" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+        </div>
+        <div>
+          <label for="api-model" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">視覺模型名稱</label>
+          <input id="api-model" type="text" value="gemini-2.5-flash" class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+        </div>
+        <div>
+          <label for="api-key" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">API Key</label>
+          <input id="api-key" type="password" placeholder="貼上你的 API Key..." class="font-num w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <button id="clear-api-btn" type="button" class="text-xs font-semibold text-rose-500 hover:underline">清除 Key</button>
+        <div class="flex gap-2">
+          <button id="cancel-api-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">取消</button>
+          <button id="save-api-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white">儲存設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPhone Install Guide Modal -->
+  <div id="iphone-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-4 h-4 text-emerald-500"></i>
+          <span>點樣喺 iPhone 當原生 App 用？</span>
+        </h3>
+        <button id="close-iphone-modal" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200">
+          <strong>⚠️ 小提醒：</strong>如果直接將 <code>.html</code> 放喺 iPhone「檔案」App 撳開，iOS 預覽畫面會停用 JavaScript，按鈕會撳唔到。跟下面 3 步免費變網址，就可以當真 App 用！
+        </div>
+        <div class="space-y-2">
+          <p class="font-bold text-slate-900 dark:text-white">方法一：1 分鐘免費放上網變 iPhone 桌面 App（最推薦）</p>
+          <ol class="list-decimal pl-4 space-y-1.5">
+            <li>下載呢個網頁檔案，改名為 <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800">index.html</code> 並放入一個空資料夾。</li>
+            <li>喺電腦打開免費靜態寄存服務（例如 <strong>Cloudflare Pages</strong>、<strong>Netlify Drop</strong> 或 <strong>GitHub Pages</strong>），將個資料夾拖入去即刻生成專屬 <code>https://</code> 網址。</li>
+            <li>用 iPhone <strong>Safari</strong> 開該網址 → 撳底部「<strong>分享（方格向上箭嘴）</strong>」→ 揀「<strong>加入主畫面</strong>」→ 完成！之後喺桌面撳個 Icon 就全螢幕開到，仲可以直接揀相簿嘅大中細三張圖，所有日誌資料會自動留喺 iPhone 本地。</li>
+          </ol>
+        </div>
+        <div class="space-y-2">
+          <p class="font-bold text-slate-900 dark:text-white">方法二：用你裝咗嘅 Antigravity 一鍵發佈</p>
+          <p>將呢個檔案放落 Antigravity 專案資料夾，直接同佢講「幫我將呢個 index.html 推去 GitHub Pages 並畀條網址我」，之後想改功能叫佢改完再推，iPhone 就會即時同步最新版。</p>
+        </div>
+        <div class="space-y-1">
+          <p class="font-bold text-slate-900 dark:text-white">跨裝置同步貼士</p>
+          <p>電腦同 iPhone 之間想同步日誌，隨時喺「交易日誌」按「<strong>備份 JSON</strong>」存落 iCloud Drive，喺另一部機按「<strong>匯入 JSON</strong>」就搞掂。</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button id="ok-iphone-modal" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white">明白，收起</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-5xl w-full flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-between text-white">
+        <span id="lightbox-title" class="text-sm font-bold">圖表預覽</span>
+        <button id="close-lightbox-btn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <img id="lightbox-img" src="" alt="放大圖表預覽" class="max-h-[82vh] max-w-full rounded-xl border border-slate-700 object-contain shadow-2xl" />
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-5 shadow-xl">
+      <h3 class="text-base font-bold mb-1">確定刪除此交易紀錄？</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">刪除後無法復原，建議有需要時先匯出 JSON 備份。</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancel-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">取消</button>
+        <button id="confirm-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-16 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'pa_trading_workbench_v1';
+      const BALANCE_KEY = 'pa_trading_balance_v1';
+      const API_KEY_STORAGE = 'pa_trading_api_cfg_v1';
+
+      const state = {
+        activeTab: 'workbench',
+        direction: 'long',
+        execution: 'left',
+        fibMode: 'up',
+        filter: 'all',
+        trades: [],
+        pendingDeleteId: null,
+        charts: {
+          htf: null, // { full: dataUrl, thumb: dataUrl }
+          mtf: null,
+          ltf: null,
+        },
+        apiCfg: {
+          provider: 'gemini',
+          endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+          model: 'gemini-2.5-flash',
+          key: '',
+        },
+        equityChartInstance: null,
+      };
+
+      // Safe localStorage helpers
+      function loadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+      function saveStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      // Toast
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-600 text-white',
+          warning: 'bg-amber-600 text-white',
+          error: 'bg-rose-600 text-white',
+          info: 'bg-slate-800 text-white dark:bg-slate-700',
+        };
+        el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      function fmtPrice(val) {
+        if (!Number.isFinite(val)) return '--';
+        const abs = Math.abs(val);
+        if (abs === 0) return '0.00';
+        if (abs < 2) return val.toFixed(5);
+        if (abs < 20) return val.toFixed(4);
+        return val.toFixed(2);
+      }
+
+      function fmtMoney(val, showSign = false) {
+        if (!Number.isFinite(val)) return '--';
+        const sign = showSign ? (val > 0 ? '+' : val < 0 ? '-' : '') : (val < 0 ? '-' : '');
+        return `${sign}$${Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Elements
+      const elBalance = document.getElementById('account-balance');
+      const elSymbol = document.getElementById('calc-symbol');
+      const elRiskPct = document.getElementById('calc-risk-pct');
+      const elEntry = document.getElementById('calc-entry');
+      const elSl = document.getElementById('calc-sl');
+      const elTp = document.getElementById('calc-tp');
+      const elTp1 = document.getElementById('calc-tp1');
+      const elSession = document.getElementById('calc-session');
+      const elEmotion = document.getElementById('calc-emotion');
+      const elGrade = document.getElementById('calc-grade');
+      const elNotes = document.getElementById('calc-notes');
+      const elFibStart = document.getElementById('fib-start');
+      const elFibEnd = document.getElementById('fib-end');
+
+      // Tab Switching
+      function setTab(tab) {
+        state.activeTab = tab;
+        const wb = document.getElementById('view-workbench');
+        const jn = document.getElementById('view-journal');
+        const btnWb = document.getElementById('tab-workbench');
+        const btnJn = document.getElementById('tab-journal');
+
+        const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-sm'];
+        const idleCls = ['text-slate-600', 'dark:text-slate-400'];
+
+        if (tab === 'workbench') {
+          wb.classList.remove('hidden');
+          jn.classList.add('hidden');
+          btnWb.classList.add(...activeCls);
+          btnWb.classList.remove(...idleCls);
+          btnJn.classList.remove(...activeCls);
+          btnJn.classList.add(...idleCls);
+        } else {
+          wb.classList.add('hidden');
+          jn.classList.remove('hidden');
+          btnJn.classList.add(...activeCls);
+          btnJn.classList.remove(...idleCls);
+          btnWb.classList.remove(...activeCls);
+          btnWb.classList.add(...idleCls);
+          renderJournal();
+        }
+      }
+
+      document.getElementById('tab-workbench').addEventListener('click', () => setTab('workbench'));
+      document.getElementById('tab-journal').addEventListener('click', () => setTab('journal'));
+
+      // Mobile Bottom Nav
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-mobile-nav');
+          document.querySelectorAll('.mobile-nav-btn').forEach((b) => {
+            if (b === btn) {
+              b.className = 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400 relative';
+            } else {
+              b.className = 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 relative';
+            }
+          });
+          if (target === 'journal') {
+            setTab('journal');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            setTab('workbench');
+            const secMap = { calc: 'sec-calc', charts: 'sec-charts', checklist: 'sec-checklist' };
+            const sec = document.getElementById(secMap[target]);
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // Theme Toggle
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        if (state.activeTab === 'journal') renderEquityChart();
+      });
+
+      // Risk Preset Buttons
+      document.querySelectorAll('.risk-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          elRiskPct.value = btn.getAttribute('data-risk');
+          updateRiskPresetUI();
+          recalcAll();
+        });
+      });
+
+      function updateRiskPresetUI() {
+        const current = parseFloat(elRiskPct.value);
+        document.querySelectorAll('.risk-preset-btn').forEach((btn) => {
+          const val = parseFloat(btn.getAttribute('data-risk'));
+          if (Math.abs(current - val) < 0.001) {
+            btn.className = 'risk-preset-btn px-2 py-1 rounded-md text-[11px] font-semibold border border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors';
+          } else {
+            btn.className = 'risk-preset-btn px-2 py-1 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-500 transition-colors';
+          }
+        });
+      }
+
+      // Direction & Execution
+      function setDirection(dir) {
+        state.direction = dir;
+        const longBtn = document.getElementById('dir-long');
+        const shortBtn = document.getElementById('dir-short');
+        if (dir === 'long') {
+          longBtn.className = 'dir-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition-all';
+          shortBtn.className = 'dir-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        } else {
+          shortBtn.className = 'dir-btn py-1.5 rounded-lg text-xs font-bold bg-rose-500 text-white shadow-sm transition-all';
+          longBtn.className = 'dir-btn py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        }
+        recalcAll();
+      }
+      document.getElementById('dir-long').addEventListener('click', () => setDirection('long'));
+      document.getElementById('dir-short').addEventListener('click', () => setDirection('short'));
+
+      function setExecution(exec) {
+        state.execution = exec;
+        const leftBtn = document.getElementById('exec-left');
+        const rightBtn = document.getElementById('exec-right');
+        if (exec === 'left') {
+          leftBtn.className = 'exec-btn py-1.5 rounded-lg text-[11px] font-bold bg-cyan-500 text-white shadow-sm transition-all';
+          rightBtn.className = 'exec-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        } else {
+          rightBtn.className = 'exec-btn py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500 text-white shadow-sm transition-all';
+          leftBtn.className = 'exec-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        }
+      }
+      document.getElementById('exec-left').addEventListener('click', () => setExecution('left'));
+      document.getElementById('exec-right').addEventListener('click', () => setExecution('right'));
+
+      // Calculator Logic
+      function getCalcMetrics() {
+        const balance = parseFloat(elBalance.value);
+        const riskPct = parseFloat(elRiskPct.value);
+        const entry = parseFloat(elEntry.value);
+        const sl = parseFloat(elSl.value);
+        const tp = parseFloat(elTp.value);
+        const tp1 = parseFloat(elTp1.value);
+
+        if (!Number.isFinite(balance) || balance <= 0 || !Number.isFinite(riskPct) || riskPct <= 0) {
+          return { valid: false, error: '請輸入有效的帳戶資金及風險比例。' };
+        }
+        if (!Number.isFinite(entry) || !Number.isFinite(sl) || !Number.isFinite(tp)) {
+          return { valid: false, error: '請完整輸入入場價、止損價及目標價。' };
+        }
+
+        const isLong = state.direction === 'long';
+        const slDist = isLong ? (entry - sl) : (sl - entry);
+        const tpDist = isLong ? (tp - entry) : (entry - tp);
+
+        if (slDist <= 0) {
+          return {
+            valid: false,
+            error: isLong ? '買升時，止損價 (SL) 必須低於入場價。' : '買跌時，止損價 (SL) 必須高於入場價。',
+          };
+        }
+        if (tpDist <= 0) {
+          return {
+            valid: false,
+            error: isLong ? '買升時，目標價 (TP) 必須高於入場價。' : '買跌時，目標價 (TP) 必須低於入場價。',
+          };
+        }
+
+        const rr = tpDist / slDist;
+        let blendedRR = null;
+        if (Number.isFinite(tp1)) {
+          const tp1Dist = isLong ? (tp1 - entry) : (entry - tp1);
+          if (tp1Dist > 0 && tp1Dist < tpDist) {
+            blendedRR = 0.5 * (tp1Dist / slDist) + 0.5 * rr;
+          }
+        }
+
+        const riskAmt = balance * (riskPct / 100);
+        const units = riskAmt / slDist;
+        const rewardAmt = riskAmt * rr;
+        const bePrice = isLong ? (entry + slDist) : (entry - slDist);
+
+        return {
+          valid: true,
+          balance,
+          riskPct,
+          entry,
+          sl,
+          tp,
+          tp1: Number.isFinite(tp1) ? tp1 : null,
+          slDist,
+          tpDist,
+          rr,
+          blendedRR,
+          riskAmt,
+          units,
+          rewardAmt,
+          bePrice,
+          passRR: rr >= 1.5,
+        };
+      }
+
+      function recalcAll() {
+        const m = getCalcMetrics();
+        const warnBox = document.getElementById('calc-warning');
+        const warnTxt = document.getElementById('calc-warning-text');
+        const pill = document.getElementById('rr-status-pill');
+        const chkRR = document.getElementById('chk-rr');
+        const chkRRBadge = document.getElementById('chk-rr-badge');
+        const tp1Wrap = document.getElementById('vis-tp1-wrap');
+
+        if (!m.valid) {
+          warnBox.classList.remove('hidden');
+          warnTxt.textContent = m.error;
+          document.getElementById('out-rr').textContent = '--';
+          document.getElementById('out-units').textContent = '--';
+          document.getElementById('out-risk-amt').textContent = '--';
+          document.getElementById('out-reward-amt').textContent = '--';
+          document.getElementById('vis-sl-dist').textContent = '--';
+          document.getElementById('vis-be-price').textContent = '--';
+          document.getElementById('vis-tp-dist').textContent = '--';
+          tp1Wrap.classList.add('hidden');
+          document.getElementById('vis-bar-risk').style.width = '50%';
+          document.getElementById('vis-bar-reward').style.width = '50%';
+          pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-500';
+          pill.textContent = '請檢查價位';
+          chkRR.checked = false;
+          chkRRBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-500';
+          chkRRBadge.textContent = '待計算';
+          updateChecklistUI();
+          return;
+        }
+
+        warnBox.classList.add('hidden');
+        document.getElementById('out-rr').textContent = `1 : ${m.rr.toFixed(2)}`;
+        document.getElementById('out-rr').className = `font-num text-lg font-bold mt-0.5 ${m.passRR ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`;
+        document.getElementById('out-units').textContent = m.units >= 100 ? m.units.toFixed(1) : m.units.toFixed(3);
+        document.getElementById('out-risk-amt').textContent = fmtMoney(-m.riskAmt, true);
+        document.getElementById('out-reward-amt').textContent = fmtMoney(m.rewardAmt, true);
+
+        document.getElementById('vis-sl-dist').textContent = `-${fmtPrice(m.slDist)}`;
+        document.getElementById('vis-be-price').textContent = fmtPrice(m.bePrice);
+        document.getElementById('vis-tp-dist').textContent = `+${fmtPrice(m.tpDist)}`;
+
+        if (m.blendedRR !== null) {
+          tp1Wrap.classList.remove('hidden');
+          document.getElementById('vis-blended-rr').textContent = `1 : ${m.blendedRR.toFixed(2)}`;
+        } else {
+          tp1Wrap.classList.add('hidden');
+        }
+
+        const totalDist = m.slDist + m.tpDist;
+        const riskShare = Math.max(8, Math.min(92, (m.slDist / totalDist) * 100));
+        document.getElementById('vis-bar-risk').style.width = `${riskShare.toFixed(1)}%`;
+        document.getElementById('vis-bar-reward').style.width = `${(100 - riskShare).toFixed(1)}%`;
+
+        if (m.passRR) {
+          pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+          pill.textContent = `合規 ✅ 1 : ${m.rr.toFixed(2)}`;
+          chkRR.checked = true;
+          chkRRBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+          chkRRBadge.textContent = `已達標 (1:${m.rr.toFixed(2)})`;
+        } else {
+          pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+          pill.textContent = `唔合規 ❌ 低於 1:1.5`;
+          chkRR.checked = false;
+          chkRRBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400';
+          chkRRBadge.textContent = `未達標 (1:${m.rr.toFixed(2)})`;
+        }
+
+        updateChecklistUI();
+      }
+
+      [elBalance, elRiskPct, elEntry, elSl, elTp, elTp1].forEach((input) => {
+        input.addEventListener('input', () => {
+          if (input === elBalance) {
+            const b = parseFloat(elBalance.value);
+            if (Number.isFinite(b) && b > 0) saveStorage(BALANCE_KEY, b);
+          }
+          if (input === elRiskPct) updateRiskPresetUI();
+          recalcAll();
+        });
+      });
+
+      // --- 3-Timeframe Image Upload & Compression ---
+      function compressImage(file, maxWidth, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('讀取圖片失敗'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('圖片格式無效'));
+            img.onload = () => {
+              const scale = Math.min(1, maxWidth / img.width);
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = String(reader.result);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderChartSlot(slotKey) {
+        const previewEl = document.getElementById(`preview-${slotKey}`);
+        const removeBtn = document.querySelector(`[data-remove-chart="${slotKey}"]`);
+        const data = state.charts[slotKey];
+        const titles = { htf: '大時空（1D / 4H）', mtf: '中時空（1H）', ltf: '細時空（15m / 30m）' };
+
+        if (data && data.full) {
+          removeBtn.classList.remove('hidden');
+          previewEl.innerHTML = `
+            <img src="${data.full}" alt="${titles[slotKey]}" class="w-full h-full object-cover cursor-zoom-in" data-zoom-slot="${slotKey}" />
+            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-[10px] text-white font-semibold pointer-events-none">點擊放大</span>
+          `;
+          previewEl.querySelector('img').addEventListener('click', () => openLightbox(data.full, titles[slotKey]));
+        } else {
+          removeBtn.classList.add('hidden');
+          previewEl.innerHTML = `
+            <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 transition-colors">
+              <i data-lucide="image-plus" class="w-5 h-5 mb-1"></i>
+              <span class="text-[11px] font-medium">點擊上傳${titles[slotKey].split('（')[0]}圖</span>
+              <input id="upload-${slotKey}" type="file" accept="image/*" class="hidden" />
+            </label>
+          `;
+          lucide.createIcons();
+          bindUploadInput(slotKey);
+        }
+      }
+
+      function bindUploadInput(slotKey) {
+        const input = document.getElementById(`upload-${slotKey}`);
+        if (!input) return;
+        input.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const [full, thumb] = await Promise.all([
+              compressImage(file, 1080, 0.78),
+              compressImage(file, 360, 0.62),
+            ]);
+            state.charts[slotKey] = { full, thumb };
+            renderChartSlot(slotKey);
+            showToast('已載入圖表截圖', 'success');
+          } catch {
+            showToast('圖片處理失敗，請揀另一張圖', 'error');
+          }
+        });
+      }
+
+      ['htf', 'mtf', 'ltf'].forEach((k) => {
+        bindUploadInput(k);
+        const rm = document.querySelector(`[data-remove-chart="${k}"]`);
+        if (rm) {
+          rm.addEventListener('click', () => {
+            state.charts[k] = null;
+            renderChartSlot(k);
+          });
+        }
+      });
+
+      document.getElementById('clear-charts-btn').addEventListener('click', () => {
+        state.charts = { htf: null, mtf: null, ltf: null };
+        ['htf', 'mtf', 'ltf'].forEach(renderChartSlot);
+        document.getElementById('audit-result-box').classList.add('hidden');
+        showToast('已清空三張時空圖', 'info');
+      });
+
+      // Lightbox
+      function openLightbox(src, title) {
+        document.getElementById('lightbox-img').src = src;
+        document.getElementById('lightbox-title').textContent = title || '圖表預覽';
+        document.getElementById('lightbox-modal').classList.remove('hidden');
+      }
+      document.getElementById('close-lightbox-btn').addEventListener('click', () => {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+      });
+      document.getElementById('lightbox-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'lightbox-modal') {
+          document.getElementById('lightbox-modal').classList.add('hidden');
+        }
+      });
+
+      // --- Objective Audit Helpers ---
+      function setChecklistItemFeedback(key, status, noteText) {
+        const chk = document.getElementById(`chk-${key}`);
+        const badge = document.getElementById(key === 'rr' ? 'chk-rr-badge' : `badge-${key}`);
+        const note = document.getElementById(`note-${key}`);
+
+        if (chk) chk.checked = status === 'pass';
+        if (badge) {
+          badge.classList.remove('hidden');
+          if (status === 'pass') {
+            badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+            badge.textContent = '客觀通過 ✅';
+          } else if (status === 'warn') {
+            badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400';
+            badge.textContent = '需覆核 ⚠️';
+          } else {
+            badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400';
+            badge.textContent = '未通過 ❌';
+          }
+        }
+        if (note && noteText) {
+          note.classList.remove('hidden');
+          note.textContent = `客觀評語：${noteText}`;
+        }
+      }
+
+      function renderAuditReport({ modeLabel, score, verdict, risks, items }) {
+        if (items) {
+          ['fib', 'regime', 'rr', 'wave', 'risk'].forEach((k) => {
+            if (items[k]) setChecklistItemFeedback(k, items[k].status, items[k].reason);
+          });
+          updateChecklistUI();
+        }
+        const box = document.getElementById('audit-result-box');
+        box.classList.remove('hidden');
+        document.getElementById('audit-mode-tag').textContent = modeLabel;
+        document.getElementById('audit-score-badge').textContent = `綜合客觀評分：${score} / 100`;
+        const chk = getChecklistState();
+        document.getElementById('audit-pass-summary').textContent = `自檢通過：${chk.checked} / ${chk.total}`;
+        document.getElementById('audit-verdict').textContent = verdict;
+        const ul = document.getElementById('audit-risks-list');
+        ul.innerHTML = (risks && risks.length ? risks : ['暫未發現明顯數值違規，仍請目視核對大時空支持阻力。'])
+          .map((r) => `<li>${escapeHtml(r)}</li>`)
+          .join('');
+        lucide.createIcons();
+      }
+
+      // Mode B: Local Objective Risk Audit (No API needed)
+      document.getElementById('run-local-audit-btn').addEventListener('click', () => {
+        const m = getCalcMetrics();
+        if (!m.valid) {
+          showToast(m.error, 'error');
+          return;
+        }
+        const fib = computeFibLevels();
+        const uploadedCount = ['htf', 'mtf', 'ltf'].filter((k) => Boolean(state.charts[k])).length;
+        const risks = [];
+        let score = 100;
+
+        // 1. Fib alignment check
+        let fibStatus = 'warn';
+        let fibReason = '未輸入波段高低點核對 0.618。';
+        if (fib) {
+          const range = Math.abs(fib.end - fib.start);
+          const distFrom618 = Math.abs(m.entry - fib.l0618) / (range || 1);
+          if (distFrom618 <= 0.08) {
+            fibStatus = 'pass';
+            fibReason = `入場價貼近 0.618（${fmtPrice(fib.l0618)}），請目視確認有升禁／跌禁或價格互換區共鳴。`;
+          } else {
+            fibStatus = 'warn';
+            fibReason = `入場價偏離 0.618（${fmtPrice(fib.l0618)}），如非真正升禁／跌禁切勿憑空話共鳴。`;
+            risks.push(`入場價 ${fmtPrice(m.entry)} 與計算嘅 0.618（${fmtPrice(fib.l0618)}）有明顯差距，請核對係咪落喺半空位。`);
+            score -= 15;
+          }
+        } else {
+          score -= 15;
+          risks.push('未喺下方輸入波段實數高低點核對 0.618 同 0.8 界線。');
+        }
+
+        // 2. Regime / 3-TF completeness
+        let regimeStatus = uploadedCount === 3 ? 'pass' : 'warn';
+        let regimeReason = uploadedCount === 3
+          ? '已齊備大、中、細三張時空圖，請確認無逆大時空支持阻力。'
+          : `目前只上傳咗 ${uploadedCount}/3 張圖，缺少大或中時空視角容易誤判通道當趨勢。`;
+        if (uploadedCount < 3) {
+          risks.push(`只匯入咗 ${uploadedCount}/3 張時空圖（建議齊集大/中/細三圖先定性趨勢定橫行，免得喺通道頂追升或通道底追跌）。`);
+          score -= (3 - uploadedCount) * 8;
+        }
+
+        // 3. R:R check
+        const rrStatus = m.passRR ? 'pass' : 'fail';
+        const rrReason = m.passRR
+          ? `實算 R:R 為 1:${m.rr.toFixed(2)}，符合 ≥ 1:1.5 硬規定。`
+          : `實算 R:R 只有 1:${m.rr.toFixed(2)}，低於 1:1.5 紅線，按規則應直接放棄。`;
+        if (!m.passRR) {
+          risks.push(`盈虧比只有 1:${m.rr.toFixed(2)}，低於 1:1.5 硬標準，長遠正期望值不足。`);
+          score -= 30;
+        }
+        if (m.blendedRR !== null && m.blendedRR < 1.3) {
+          risks.push(`計入 TP1 減半倉後，綜合 R:R 跌至 1:${m.blendedRR.toFixed(2)}，留意減倉位會唔會太近。`);
+          score -= 5;
+        }
+
+        // 4. Wave & Execution
+        let waveStatus = 'warn';
+        let waveReason = state.execution === 'left'
+          ? '【左側直掛】請確認已完成洗倉並只剩 2 軌跡，且 SL 放喺 0.88／1.0 之外。'
+          : '【右側等動能】請確認細時空已出原生動能／結構突破，切勿提早估頂底。';
+        if (state.execution === 'left' && fib) {
+          const isLong = state.direction === 'long';
+          const slBeyond80 = isLong ? m.sl <= fib.l080 : m.sl >= fib.l080;
+          if (slBeyond80) {
+            waveStatus = 'pass';
+            waveReason = '左側直掛止損位於 0.8 之外，符合保護空間要求（請再目視確認非終結段）。';
+          } else {
+            waveStatus = 'warn';
+            risks.push('左側直掛止損放喺 0.8 以內，容易被正常回調掃走。');
+            score -= 10;
+          }
+        }
+
+        // 5. Risk & Emotion
+        const emo = elEmotion.value;
+        const badEmo = emo.includes('FOMO') || emo.includes('報復') || emo.includes('疲倦');
+        let riskStatus = 'pass';
+        let riskReason = `單筆風險 ${m.riskPct}%，1R 保本價 ${fmtPrice(m.bePrice)}，心態正常。`;
+        if (m.riskPct > 2) {
+          riskStatus = 'fail';
+          riskReason = `單筆風險 ${m.riskPct}% 超出主注 2% 上限！`;
+          risks.push(`單筆風險設為 ${m.riskPct}%，超出 2% 主注紅線（Double Tap 應為 1%）。`);
+          score -= 25;
+        }
+        if (badEmo) {
+          riskStatus = 'fail';
+          riskReason = `偵測到負面心態（${emo}），極易導致違規追單！`;
+          risks.push(`當刻心態為「${emo}」，頂尖交易員喺呢種狀態下會選擇企埋一邊唔落單。`);
+          score -= 20;
+        }
+
+        score = Math.max(0, Math.min(100, score));
+        const verdict = score >= 80
+          ? '數值風控與基本結構大致合規。留意：本地評估無法目視 K 線形態，請配合下方或 AI 視覺審圖核對「升禁／跌禁」與大時空阻力。'
+          : '呢單部署存在明顯風控或結構風險，建議先修正紅字提示，或者直接放棄等下一個更靚嘅潛在軌跡。';
+
+        renderAuditReport({
+          modeLabel: '本地量化風控評估',
+          score,
+          verdict,
+          risks,
+          items: {
+            fib: { status: fibStatus, reason: fibReason },
+            regime: { status: regimeStatus, reason: regimeReason },
+            rr: { status: rrStatus, reason: rrReason },
+            wave: { status: waveStatus, reason: waveReason },
+            risk: { status: riskStatus, reason: riskReason },
+          },
+        });
+        showToast('已完成本地客觀風控評估', 'info');
+      });
+
+      // Build Structured Prompt (used by both AI API and Copy Prompt)
+      function buildAuditPromptText() {
+        const m = getCalcMetrics();
+        const fib = computeFibLevels();
+        const sym = (elSymbol.value || '未命名').trim().toUpperCase();
+        const dirText = state.direction === 'long' ? '買升' : '買跌';
+        const execText = state.execution === 'left' ? '【左側直掛】' : '【右側等動能】';
+        const uploadedList = [
+          state.charts.htf ? '大時空(1D/4H)' : null,
+          state.charts.mtf ? '中時空(1H)' : null,
+          state.charts.ltf ? '細時空(15m/30m)' : null,
+        ].filter(Boolean).join('、') || '（未附上圖片）';
+
+        return [
+          `你係一位極度冷靜、客觀、絕不迎合用戶嘅頂尖 Price Action 交易風控官。請根據我附上嘅圖表（${uploadedList}）同以下交易部署參數，用香港繁體中文進行無情客觀審核：`,
+          `【交易參數】資產: ${sym} | 方向: ${dirText} | 執行: ${execText} | 時段: ${elSession.value} | 心態: ${elEmotion.value}`,
+          m.valid
+            ? `入場: ${fmtPrice(m.entry)} | SL: ${fmtPrice(m.sl)} | TP: ${fmtPrice(m.tp)} | R:R = 1:${m.rr.toFixed(2)} | 風險: ${m.riskPct}%`
+            : '（價位未完整輸入）',
+          fib ? `波段黃金分割參考：0.618=${fmtPrice(fib.l0618)}、0.8=${fmtPrice(fib.l080)}、0.88=${fmtPrice(fib.l088)}` : '',
+          elNotes.value.trim() ? `用戶筆記：${elNotes.value.trim()}` : '',
+          `【鐵律用語】一律用「買升/買跌」（唔用多/空）、「升禁/跌禁」、「潛在軌跡」。`,
+          `請逐項客觀檢查 5 項 Checklist（1. 0.618與升禁/跌禁實質共鳴；2. 趨勢定橫行/通道頂底與大時空支持阻力衝突；3. R:R 是否達 1:1.5 且目標無被中途大阻力擋住；4. 是否1/2或A/B段非終結段＋左右側條件；5. 風控與心態風險），最後列出 3 至 5 點最需要警惕嘅客觀風險。`,
+        ].filter(Boolean).join('\n');
+      }
+
+      document.getElementById('copy-audit-prompt-btn').addEventListener('click', () => {
+        const text = buildAuditPromptText();
+        copyText(text, '已複製三圖客觀審圖 Prompt，可直接貼去 Gemini / Antigravity');
+      });
+
+      // Mode A: Real AI Vision API Call
+      document.getElementById('run-ai-audit-btn').addEventListener('click', async () => {
+        if (!state.apiCfg.key) {
+          openApiModal();
+          showToast('請先輸入 API Key（或改用「本地量化風控評估」）', 'warning');
+          return;
+        }
+        const imgs = ['htf', 'mtf', 'ltf'].map((k) => ({ key: k, data: state.charts[k] })).filter((x) => x.data && x.data.full);
+        if (imgs.length === 0) {
+          showToast('請先上傳至少一張時空圖表截圖', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('run-ai-audit-btn');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>AI 審圖分析中...</span>';
+        lucide.createIcons();
+
+        const jsonSchemaInstruction = `
+請嚴格只回傳合法 JSON（唔好加 markdown \`\`\`json 包裹），格式如下：
+{
+  "score": 0到100整數,
+  "verdict": "2至3句香港粵語客觀總評",
+  "risks": ["風險1", "風險2", "風險3"],
+  "items": {
+    "fib": { "status": "pass|warn|fail", "reason": "一句客觀理由" },
+    "regime": { "status": "pass|warn|fail", "reason": "一句客觀理由" },
+    "rr": { "status": "pass|warn|fail", "reason": "一句客觀理由" },
+    "wave": { "status": "pass|warn|fail", "reason": "一句客觀理由" },
+    "risk": { "status": "pass|warn|fail", "reason": "一句客觀理由" }
+  }
+}`;
+        const fullPrompt = buildAuditPromptText() + '\n' + jsonSchemaInstruction;
+
+        try {
+          let rawText = '';
+          if (state.apiCfg.provider === 'gemini') {
+            const model = encodeURIComponent(state.apiCfg.model || 'gemini-2.5-flash');
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiCfg.key)}`;
+            const parts = [{ text: fullPrompt }];
+            imgs.forEach((im) => {
+              const base64 = im.data.full.split(',')[1];
+              parts.push({ inline_data: { mime_type: 'image/jpeg', data: base64 } });
+            });
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+              }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          } else {
+            const content = [{ type: 'text', text: fullPrompt }];
+            imgs.forEach((im) => {
+              content.push({ type: 'image_url', image_url: { url: im.data.full } });
+            });
+            const res = await fetch(state.apiCfg.endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${state.apiCfg.key}`,
+              },
+              body: JSON.stringify({
+                model: state.apiCfg.model || 'google/gemini-2.5-flash',
+                messages: [{ role: 'user', content }],
+                temperature: 0.2,
+              }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            rawText = data?.choices?.[0]?.message?.content || '';
+          }
+
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+          renderAuditReport({
+            modeLabel: `AI 視覺客觀審圖（${imgs.length} 圖）`,
+            score: Number.isFinite(Number(parsed.score)) ? Number(parsed.score) : 50,
+            verdict: parsed.verdict || '已完成 AI 客觀評估。',
+            risks: Array.isArray(parsed.risks) ? parsed.risks : [],
+            items: parsed.items || null,
+          });
+          showToast('AI 視覺客觀審圖完成 ✅', 'success');
+        } catch (err) {
+          showToast(`AI 連線失敗（${err.message}），請檢查 Key／地區網絡或改用本地評估`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          lucide.createIcons();
+        }
+      });
+
+      // API Modal
+      function updateApiDot() {
+        const dot = document.getElementById('api-status-dot');
+        dot.className = state.apiCfg.key ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400';
+      }
+      function openApiModal() {
+        document.getElementById('api-provider').value = state.apiCfg.provider;
+        document.getElementById('api-endpoint').value = state.apiCfg.endpoint;
+        document.getElementById('api-model').value = state.apiCfg.model;
+        document.getElementById('api-key').value = state.apiCfg.key;
+        document.getElementById('api-endpoint-wrap').classList.toggle('hidden', state.apiCfg.provider !== 'openai_compat');
+        document.getElementById('api-modal').classList.remove('hidden');
+      }
+      document.getElementById('open-api-modal-btn').addEventListener('click', openApiModal);
+      document.getElementById('close-api-modal').addEventListener('click', () => document.getElementById('api-modal').classList.add('hidden'));
+      document.getElementById('cancel-api-btn').addEventListener('click', () => document.getElementById('api-modal').classList.add('hidden'));
+      document.getElementById('api-provider').addEventListener('change', (e) => {
+        const isCompat = e.target.value === 'openai_compat';
+        document.getElementById('api-endpoint-wrap').classList.toggle('hidden', !isCompat);
+        document.getElementById('api-model').value = isCompat ? 'google/gemini-2.5-flash' : 'gemini-2.5-flash';
+      });
+      document.getElementById('save-api-btn').addEventListener('click', () => {
+        state.apiCfg = {
+          provider: document.getElementById('api-provider').value,
+          endpoint: document.getElementById('api-endpoint').value.trim() || 'https://openrouter.ai/api/v1/chat/completions',
+          model: document.getElementById('api-model').value.trim() || 'gemini-2.5-flash',
+          key: document.getElementById('api-key').value.trim(),
+        };
+        saveStorage(API_KEY_STORAGE, state.apiCfg);
+        updateApiDot();
+        document.getElementById('api-modal').classList.add('hidden');
+        showToast('已儲存 AI 審圖設定', 'success');
+      });
+      document.getElementById('clear-api-btn').addEventListener('click', () => {
+        state.apiCfg.key = '';
+        document.getElementById('api-key').value = '';
+        saveStorage(API_KEY_STORAGE, state.apiCfg);
+        updateApiDot();
+        showToast('已清除 API Key', 'info');
+      });
+
+      // iPhone Guide Modal
+      document.getElementById('open-iphone-modal-btn').addEventListener('click', () => {
+        document.getElementById('iphone-modal').classList.remove('hidden');
+      });
+      document.getElementById('close-iphone-modal').addEventListener('click', () => {
+        document.getElementById('iphone-modal').classList.add('hidden');
+      });
+      document.getElementById('ok-iphone-modal').addEventListener('click', () => {
+        document.getElementById('iphone-modal').classList.add('hidden');
+      });
+
+      // Fibonacci Logic
+      function setFibMode(mode) {
+        state.fibMode = mode;
+        const upBtn = document.getElementById('fib-mode-up');
+        const dnBtn = document.getElementById('fib-mode-down');
+        const startLbl = document.getElementById('fib-start-label');
+        const endLbl = document.getElementById('fib-end-label');
+
+        if (mode === 'up') {
+          upBtn.className = 'fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition-all';
+          dnBtn.className = 'fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+          startLbl.textContent = '波段起點（低點 1.0）';
+          endLbl.textContent = '波段終點（高點 0.0）';
+        } else {
+          dnBtn.className = 'fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm transition-all';
+          upBtn.className = 'fib-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+          startLbl.textContent = '波段起點（高點 1.0）';
+          endLbl.textContent = '波段終點（低點 0.0）';
+        }
+        renderFib();
+      }
+      document.getElementById('fib-mode-up').addEventListener('click', () => setFibMode('up'));
+      document.getElementById('fib-mode-down').addEventListener('click', () => setFibMode('down'));
+
+      function computeFibLevels() {
+        const start = parseFloat(elFibStart.value);
+        const end = parseFloat(elFibEnd.value);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) return null;
+        const diff = end - start;
+        return {
+          start,
+          end,
+          l050: end - 0.5 * diff,
+          l0618: end - 0.618 * diff,
+          l080: end - 0.8 * diff,
+          l088: end - 0.88 * diff,
+          l100: start,
+        };
+      }
+
+      function renderFib() {
+        const tbody = document.getElementById('fib-levels-body');
+        const fib = computeFibLevels();
+        if (!fib) {
+          tbody.innerHTML = '<tr><td colspan="3" class="py-3 px-3 text-center text-slate-400">請輸入唔相同嘅波段起點與終點</td></tr>';
+          return;
+        }
+        const rows = [
+          { ratio: '0.500', desc: '中軸參考（50/50 盡量唔切入）', price: fib.l050, highlight: false },
+          { ratio: '0.618', desc: '關鍵回調位（核對升禁／跌禁實質共鳴）', price: fib.l0618, highlight: true },
+          { ratio: '0.800', desc: '最大回調界線（過 0.8 視作橫行）', price: fib.l080, highlight: false },
+          { ratio: '0.880', desc: '左側直掛 SL 參考位', price: fib.l088, highlight: false },
+          { ratio: '1.000', desc: '波段起點／左側直掛 SL 參考位', price: fib.l100, highlight: false },
+        ];
+        tbody.innerHTML = rows.map((r) => `
+          <tr class="${r.highlight ? 'bg-amber-500/10 font-semibold' : ''}">
+            <td class="py-2 px-3 font-num ${r.highlight ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-700 dark:text-slate-300'}">${r.ratio}</td>
+            <td class="py-2 px-3 text-slate-600 dark:text-slate-400">${r.desc}</td>
+            <td class="py-2 px-3 text-right font-num font-bold ${r.highlight ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}">${fmtPrice(r.price)}</td>
+          </tr>
+        `).join('');
+      }
+      [elFibStart, elFibEnd].forEach((inp) => inp.addEventListener('input', renderFib));
+
+      function applyFibToCalc(slType) {
+        const fib = computeFibLevels();
+        if (!fib) {
+          showToast('請先輸入有效嘅波段高低點', 'warning');
+          return;
+        }
+        setDirection(fib.end > fib.start ? 'long' : 'short');
+        setExecution('left');
+        elEntry.value = fmtPrice(fib.l0618);
+        elSl.value = fmtPrice(slType === '088' ? fib.l088 : fib.l100);
+        elTp.value = fmtPrice(fib.end);
+        recalcAll();
+        showToast(`已套用 0.618 入場 / ${slType === '088' ? '0.88' : '1.0'} 止損`, 'success');
+      }
+      document.getElementById('apply-fib-088').addEventListener('click', () => applyFibToCalc('088'));
+      document.getElementById('apply-fib-100').addEventListener('click', () => applyFibToCalc('100'));
+
+      // Checklist Logic
+      function getChecklistState() {
+        const boxes = Array.from(document.querySelectorAll('.chk-item'));
+        const checked = boxes.filter((b) => b.checked).length;
+        return { checked, total: boxes.length, allPassed: checked === boxes.length };
+      }
+
+      function updateChecklistUI() {
+        const { checked, total, allPassed } = getChecklistState();
+        const pct = (checked / total) * 100;
+        const bar = document.getElementById('checklist-progress-bar');
+        const txt = document.getElementById('checklist-progress-text');
+        const banner = document.getElementById('gate-banner');
+
+        bar.style.width = `${pct}%`;
+        if (allPassed) {
+          bar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+          txt.className = 'font-num font-bold text-emerald-600 dark:text-emerald-400';
+          txt.textContent = `${checked} / ${total}（全部通過 ✅）`;
+          banner.className = 'mt-4 p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2';
+          banner.innerHTML = '<i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i><span>5 項自檢全部通過！符合交易規則，可以執行部署。</span>';
+        } else {
+          bar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          txt.className = 'font-num font-bold text-amber-500';
+          txt.textContent = `${checked} / ${total}（未達標）`;
+          banner.className = 'mt-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300 font-medium flex items-center gap-2';
+          banner.innerHTML = '<i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span>尚有未核對項目，建議完成全部 5 項自檢先落單。</span>';
+        }
+        lucide.createIcons();
+      }
+
+      document.querySelectorAll('.chk-item').forEach((box) => box.addEventListener('change', updateChecklistUI));
+      document.getElementById('reset-checklist-btn').addEventListener('click', () => {
+        document.querySelectorAll('.chk-item').forEach((b) => { b.checked = false; });
+        ['fib', 'regime', 'wave', 'risk'].forEach((k) => {
+          document.getElementById(`badge-${k}`).classList.add('hidden');
+          document.getElementById(`note-${k}`).classList.add('hidden');
+        });
+        document.getElementById('note-rr').classList.add('hidden');
+        document.getElementById('audit-result-box').classList.add('hidden');
+        recalcAll();
+        showToast('已重設自檢清單', 'info');
+      });
+
+      // Clipboard helper
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch {
+          showToast('複製失敗，請手動複製', 'error');
+        }
+        ta.remove();
+      }
+
+      // Copy Plan Summary
+      document.getElementById('copy-plan-btn').addEventListener('click', () => {
+        const m = getCalcMetrics();
+        if (!m.valid) {
+          showToast('請先輸入有效價位先再複製', 'warning');
+          return;
+        }
+        const sym = (elSymbol.value || '未命名').trim().toUpperCase();
+        const dirText = state.direction === 'long' ? '買升' : '買跌';
+        const execText = state.execution === 'left' ? '【左側直掛】' : '【右側等動能】';
+        const chk = getChecklistState();
+        const summary = [
+          `[${sym}] ${dirText} ${execText} (${elSession.value})`,
+          `入場: ${fmtPrice(m.entry)} | SL: ${fmtPrice(m.sl)} | TP: ${fmtPrice(m.tp)}${m.tp1 ? ` | 減倉TP1: ${fmtPrice(m.tp1)}` : ''}`,
+          `R:R = 1:${m.rr.toFixed(2)} | 風險: ${m.riskPct}% (${fmtMoney(m.riskAmt)}) | 倉位: ${m.units.toFixed(2)} | 1R 保本: ${fmtPrice(m.bePrice)}`,
+          `入場自檢: ${chk.checked}/${chk.total}${chk.allPassed ? ' ✅' : ' ⚠️'} | 評級: ${elGrade.value} | 心態: ${elEmotion.value}`,
+          elNotes.value.trim() ? `筆記: ${elNotes.value.trim()}` : '',
+        ].filter(Boolean).join('\n');
+        copyText(summary, '已複製交易部署摘要');
+      });
+
+      // Log Trade (with compressed thumbnails)
+      document.getElementById('log-trade-btn').addEventListener('click', () => {
+        const m = getCalcMetrics();
+        if (!m.valid) {
+          showToast(m.error, 'error');
+          return;
+        }
+        const chk = getChecklistState();
+        const thumbs = {};
+        ['htf', 'mtf', 'ltf'].forEach((k) => {
+          if (state.charts[k] && state.charts[k].thumb) thumbs[k] = state.charts[k].thumb;
+        });
+
+        const trade = {
+          id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          timestamp: new Date().toISOString(),
+          symbol: (elSymbol.value || '未命名').trim().toUpperCase(),
+          direction: state.direction,
+          execution: state.execution,
+          session: elSession.value,
+          emotion: elEmotion.value,
+          grade: elGrade.value,
+          entry: m.entry,
+          sl: m.sl,
+          tp: m.tp,
+          tp1: m.tp1,
+          rr: Number(m.rr.toFixed(2)),
+          riskPct: m.riskPct,
+          riskAmt: Number(m.riskAmt.toFixed(2)),
+          rewardAmt: Number(m.rewardAmt.toFixed(2)),
+          units: Number(m.units.toFixed(3)),
+          bePrice: m.bePrice,
+          auditPassed: chk.allPassed,
+          auditScore: `${chk.checked}/${chk.total}`,
+          status: 'open',
+          realizedR: 0,
+          realizedPnl: 0,
+          notes: elNotes.value.trim(),
+          thumbs,
+        };
+
+        state.trades.unshift(trade);
+        const saved = saveStorage(STORAGE_KEY, state.trades);
+        if (!saved) {
+          // Retry without images if quota exceeded
+          trade.thumbs = {};
+          saveStorage(STORAGE_KEY, state.trades);
+          showToast('瀏覽器容量接近上限，已儲存文字紀錄（略過縮圖），建議定期備份 JSON', 'warning');
+        } else if (!chk.allPassed || !m.passRR) {
+          showToast('已寫入日誌（留意：有未達標自檢或 R:R 項目）', 'warning');
+        } else {
+          showToast(`已將 ${trade.symbol} 寫入交易日誌 ✅`, 'success');
+        }
+        updateRiskRedlines();
+        updateBadgeCount();
+      });
+
+      // Risk Redlines
+      function updateRiskRedlines() {
+        const now = new Date();
+        const todayStr = now.toISOString().slice(0, 10);
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+        let dailyLossPct = 0;
+        let weeklyLossPct = 0;
+        state.trades.forEach((t) => {
+          const d = new Date(t.timestamp);
+          if (t.status !== 'loss' && !(t.realizedR < 0)) return;
+          const lossPct = Math.abs(t.realizedR) * (t.riskPct || 0);
+          if (t.timestamp.slice(0, 10) === todayStr) dailyLossPct += lossPct;
+          if (d >= weekAgo) weeklyLossPct += lossPct;
+        });
+
+        const dBar = document.getElementById('daily-risk-bar');
+        const dLbl = document.getElementById('daily-risk-label');
+        const dHint = document.getElementById('daily-risk-hint');
+        dBar.style.width = `${Math.min(100, (dailyLossPct / 5) * 100)}%`;
+        dLbl.textContent = `${dailyLossPct.toFixed(1)}% / 5.0%`;
+        if (dailyLossPct >= 5) {
+          dBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+          dLbl.className = 'font-num font-bold text-rose-500';
+          dHint.textContent = '已觸及單日 5% 紅線！按規則今日應該收工。';
+        } else if (dailyLossPct >= 3) {
+          dBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          dLbl.className = 'font-num font-bold text-amber-500';
+          dHint.textContent = '接近單日紅線，餘下交易請更審慎。';
+        } else {
+          dBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+          dLbl.className = 'font-num font-semibold text-emerald-600 dark:text-emerald-400';
+          dHint.textContent = '今日狀態安全，可按計劃執行。';
+        }
+
+        const wBar = document.getElementById('weekly-risk-bar');
+        const wLbl = document.getElementById('weekly-risk-label');
+        const wHint = document.getElementById('weekly-risk-hint');
+        wBar.style.width = `${Math.min(100, (weeklyLossPct / 10) * 100)}%`;
+        wLbl.textContent = `${weeklyLossPct.toFixed(1)}% / 10.0%`;
+        if (weeklyLossPct >= 10) {
+          wBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+          wLbl.className = 'font-num font-bold text-rose-500';
+          wHint.textContent = '已觸及單週 10% 紅線！本週停止落單並檢討。';
+        } else if (weeklyLossPct >= 6) {
+          wBar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          wLbl.className = 'font-num font-bold text-amber-500';
+          wHint.textContent = '本週虧損偏高，建議縮細注碼至 1%。';
+        } else {
+          wBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+          wLbl.className = 'font-num font-semibold text-emerald-600 dark:text-emerald-400';
+          wHint.textContent = '本週累計虧損仍在安全範圍內。';
+        }
+      }
+
+      function updateBadgeCount() {
+        const count = String(state.trades.length);
+        document.getElementById('journal-count-badge').textContent = count;
+        const mBadge = document.getElementById('mobile-journal-badge');
+        if (state.trades.length > 0) {
+          mBadge.textContent = count;
+          mBadge.classList.remove('hidden');
+        } else {
+          mBadge.classList.add('hidden');
+        }
+      }
+
+      // Equity Curve (Chart.js)
+      function renderEquityChart() {
+        const canvas = document.getElementById('equity-chart');
+        const statusEl = document.getElementById('curve-status-badge');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        const closed = [...state.trades]
+          .filter((t) => t.status !== 'open')
+          .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+        const labels = ['起點'];
+        const points = [0];
+        let cumR = 0;
+        closed.forEach((t, idx) => {
+          cumR += Number(t.realizedR || 0);
+          labels.push(`#${idx + 1} ${t.symbol}`);
+          points.push(Number(cumR.toFixed(2)));
+        });
+
+        statusEl.textContent = closed.length > 0 ? `已平倉 ${closed.length} 筆・累計 ${cumR >= 0 ? '+' : ''}${cumR.toFixed(2)} R` : '暫無平倉數據';
+
+        const isDark = document.documentElement.classList.contains('dark');
+        const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+        const tickColor = isDark ? '#94a3b8' : '#64748b';
+        const lineColor = cumR >= 0 ? '#10b981' : '#f43f5e';
+
+        if (state.equityChartInstance) {
+          state.equityChartInstance.destroy();
+          state.equityChartInstance = null;
+        }
+
+        state.equityChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '累計 R',
+              data: points,
+              borderColor: lineColor,
+              backgroundColor: cumR >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(244,63,94,0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3.5,
+              pointBackgroundColor: lineColor,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 }, callback: (v) => `${v}R` } },
+            },
+          },
+        });
+      }
+
+      // Journal Filters
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.getAttribute('data-filter');
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            if (b === btn) {
+              b.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900';
+            } else {
+              b.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+            }
+          });
+          renderJournal();
+        });
+      });
+
+      // Render Journal
+      function renderJournal() {
+        updateBadgeCount();
+        updateRiskRedlines();
+
+        const trades = state.trades;
+        const wins = trades.filter((t) => t.status === 'win');
+        const losses = trades.filter((t) => t.status === 'loss');
+        const bes = trades.filter((t) => t.status === 'be');
+        const opens = trades.filter((t) => t.status === 'open');
+        const closedCount = wins.length + losses.length + bes.length;
+
+        document.getElementById('stat-total').textContent = String(trades.length);
+        document.getElementById('stat-breakdown').textContent = `贏 ${wins.length} ・ 輸 ${losses.length} ・ 保本 ${bes.length} ・ 進行中 ${opens.length}`;
+        document.getElementById('stat-winrate').textContent = closedCount > 0 ? `${((wins.length / closedCount) * 100).toFixed(1)}%` : '--%';
+
+        // Expectancy in R
+        const expEl = document.getElementById('stat-expectancy');
+        if (closedCount > 0) {
+          const totalClosedR = [...wins, ...losses, ...bes].reduce((a, t) => a + (t.realizedR || 0), 0);
+          const exp = totalClosedR / closedCount;
+          expEl.textContent = `${exp >= 0 ? '+' : ''}${exp.toFixed(2)} R`;
+          expEl.className = `font-num text-2xl font-bold mt-1 ${exp >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+        } else {
+          expEl.textContent = '-- R';
+          expEl.className = 'font-num text-2xl font-bold text-amber-500 mt-1';
+        }
+
+        const totalPnl = trades.reduce((acc, t) => acc + (t.realizedPnl || 0), 0);
+        const totalR = trades.reduce((acc, t) => acc + (t.realizedR || 0), 0);
+        const pnlEl = document.getElementById('stat-pnl');
+        pnlEl.textContent = fmtMoney(totalPnl, true);
+        pnlEl.className = `font-num text-2xl font-bold mt-1 ${totalPnl > 0 ? 'text-emerald-500' : totalPnl < 0 ? 'text-rose-500' : 'text-slate-900 dark:text-white'}`;
+        document.getElementById('stat-total-r').textContent = `${totalR >= 0 ? '+' : ''}${totalR.toFixed(2)} R`;
+
+        const avgRR = trades.length > 0 ? (trades.reduce((acc, t) => acc + (t.rr || 0), 0) / trades.length) : null;
+        document.getElementById('stat-avg-rr').textContent = avgRR !== null ? `1 : ${avgRR.toFixed(2)}` : '--';
+        const auditPassCount = trades.filter((t) => t.auditPassed).length;
+        const gradeACount = trades.filter((t) => t.grade === 'A').length;
+        document.getElementById('stat-audit-rate').textContent = trades.length > 0
+          ? `自檢全過：${((auditPassCount / trades.length) * 100).toFixed(0)}% ・ A級：${((gradeACount / trades.length) * 100).toFixed(0)}%`
+          : '自檢全過：--% ・ A級：--%';
+
+        renderEquityChart();
+
+        const filtered = state.filter === 'all' ? trades : trades.filter((t) => t.status === state.filter);
+        const listEl = document.getElementById('journal-list');
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="py-12 px-4 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40">
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">暫時未有符合條件嘅交易紀錄</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">返去「計算＋三圖＋自檢」頁計好價位再按「寫入交易日誌」，或者按「載入示範紀錄」預覽曲線同統計。</p>
+            </div>
+          `;
+          return;
+        }
+
+        const statusMeta = {
+          open: { label: '進行中', cls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+          win: { label: '贏', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+          loss: { label: '輸', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' },
+          be: { label: '保本', cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+        };
+
+        listEl.innerHTML = filtered.map((t) => {
+          const dt = new Date(t.timestamp);
+          const dateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+          const st = statusMeta[t.status] || statusMeta.open;
+          const dirBadge = t.direction === 'long'
+            ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">買升 ▲</span>'
+            : '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">買跌 ▼</span>';
+          const execBadge = t.execution === 'left'
+            ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">左側直掛</span>'
+            : '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">右側等動能</span>';
+          const gradeBadge = t.grade ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${escapeHtml(t.grade)} 級</span>` : '';
+          const sessionTag = t.session ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(t.session)}</span>` : '';
+          const emoTag = t.emotion ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">・${escapeHtml(t.emotion)}</span>` : '';
+
+          const pnlText = t.status === 'open'
+            ? `<span class="text-slate-400">預期 +${fmtMoney(t.rewardAmt)}</span>`
+            : `<span class="${t.realizedPnl > 0 ? 'text-emerald-500' : t.realizedPnl < 0 ? 'text-rose-500' : 'text-amber-500'} font-bold">${fmtMoney(t.realizedPnl, true)} (${t.realizedR >= 0 ? '+' : ''}${t.realizedR}R)</span>`;
+
+          const thumbKeys = t.thumbs ? ['htf', 'mtf', 'ltf'].filter((k) => Boolean(t.thumbs[k])) : [];
+          const thumbLabels = { htf: '大時空', mtf: '中時空', ltf: '細時空' };
+          const thumbsHtml = thumbKeys.length > 0 ? `
+            <div class="grid grid-cols-3 gap-2">
+              ${thumbKeys.map((k) => `
+                <button type="button" data-zoom-trade="${t.id}" data-zoom-tf="${k}" class="journal-thumb-btn relative h-20 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 group">
+                  <img src="${t.thumbs[k]}" alt="${thumbLabels[k]}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-[10px] text-white font-semibold">${thumbLabels[k]}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : '';
+
+          return `
+            <article class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-num text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(t.symbol)}</span>
+                  ${dirBadge}
+                  ${execBadge}
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.cls}">${st.label}</span>
+                  ${gradeBadge}
+                  ${sessionTag}${emoTag}
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="font-num text-slate-400">${dateStr}</span>
+                  <button type="button" data-delete-id="${t.id}" class="del-trade-btn text-slate-400 hover:text-rose-500 transition-colors" title="刪除紀錄">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                <div><span class="text-slate-400 block text-[10px]">入場</span><span class="font-num font-semibold">${fmtPrice(t.entry)}</span></div>
+                <div><span class="text-rose-400 block text-[10px]">止損 (SL)</span><span class="font-num font-semibold">${fmtPrice(t.sl)}</span></div>
+                <div><span class="text-emerald-400 block text-[10px]">目標 (TP)</span><span class="font-num font-semibold">${fmtPrice(t.tp)}</span></div>
+                <div><span class="text-slate-400 block text-[10px]">計劃 R:R / 風險</span><span class="font-num font-semibold">1:${t.rr} (${t.riskPct}%)</span></div>
+                <div><span class="text-slate-400 block text-[10px]">實得結果</span><span class="font-num">${pnlText}</span></div>
+              </div>
+
+              ${thumbsHtml}
+              ${t.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-white/60 dark:bg-slate-900/60 px-3 py-2 rounded-xl border border-slate-200/50 dark:border-slate-800/80">📝 ${escapeHtml(t.notes)}</p>` : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] text-slate-400">自檢 ${escapeHtml(t.auditScore || '--')} ・ 快速更新結果：</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-status-id="${t.id}" data-new-status="win" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 transition-colors">標記贏 (+${t.rr}R)</button>
+                  <button type="button" data-status-id="${t.id}" data-new-status="be" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 transition-colors">推保本 (0R)</button>
+                  <button type="button" data-status-id="${t.id}" data-new-status="loss" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 transition-colors">標記輸 (-1R)</button>
+                  <button type="button" data-status-id="${t.id}" data-new-status="open" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition-colors">進行中</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+
+        listEl.querySelectorAll('.journal-thumb-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tr = state.trades.find((x) => x.id === btn.getAttribute('data-zoom-trade'));
+            const tf = btn.getAttribute('data-zoom-tf');
+            if (tr && tr.thumbs && tr.thumbs[tf]) {
+              openLightbox(tr.thumbs[tf], `${tr.symbol} - ${tf.toUpperCase()}`);
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.status-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-status-id');
+            const st = btn.getAttribute('data-new-status');
+            const trade = state.trades.find((x) => x.id === id);
+            if (!trade) return;
+            trade.status = st;
+            if (st === 'win') {
+              trade.realizedR = trade.rr;
+              trade.realizedPnl = Number(trade.rewardAmt.toFixed(2));
+            } else if (st === 'loss') {
+              trade.realizedR = -1;
+              trade.realizedPnl = Number((-trade.riskAmt).toFixed(2));
+            } else {
+              trade.realizedR = 0;
+              trade.realizedPnl = 0;
+            }
+            saveStorage(STORAGE_KEY, state.trades);
+            renderJournal();
+            showToast(`已更新 ${trade.symbol} 狀態`);
+          });
+        });
+
+        listEl.querySelectorAll('.del-trade-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.pendingDeleteId = btn.getAttribute('data-delete-id');
+            document.getElementById('delete-modal').classList.remove('hidden');
+          });
+        });
+      }
+
+      // Delete Modal
+      document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+        state.pendingDeleteId = null;
+        document.getElementById('delete-modal').classList.add('hidden');
+      });
+      document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+        if (state.pendingDeleteId) {
+          state.trades = state.trades.filter((t) => t.id !== state.pendingDeleteId);
+          saveStorage(STORAGE_KEY, state.trades);
+          state.pendingDeleteId = null;
+          document.getElementById('delete-modal').classList.add('hidden');
+          renderJournal();
+          showToast('已刪除該筆交易紀錄', 'info');
+        }
+      });
+
+      // Load Sample Trades
+      document.getElementById('load-sample-btn').addEventListener('click', () => {
+        const now = Date.now();
+        const samples = [
+          {
+            id: 'sample_' + (now - 1000),
+            timestamp: new Date(now - 3600 * 1000 * 3).toISOString(),
+            symbol: 'XAUUSD',
+            direction: 'long',
+            execution: 'left',
+            session: '美盤',
+            emotion: '冷靜按計劃',
+            grade: 'A',
+            entry: 2642.5,
+            sl: 2630.0,
+            tp: 2670.0,
+            rr: 2.2,
+            riskPct: 2,
+            riskAmt: 200,
+            rewardAmt: 440,
+            units: 16,
+            bePrice: 2655.0,
+            auditPassed: true,
+            auditScore: '5/5',
+            status: 'win',
+            realizedR: 2.2,
+            realizedPnl: 440,
+            notes: '1H 升禁 + 0.618 共鳴，左側直掛，行 1R 推保本後打到目標。',
+            thumbs: {},
+          },
+          {
+            id: 'sample_' + (now - 2000),
+            timestamp: new Date(now - 3600 * 1000 * 24).toISOString(),
+            symbol: 'EURUSD',
+            direction: 'short',
+            execution: 'right',
+            session: '歐盤',
+            emotion: '冷靜按計劃',
+            grade: 'A',
+            entry: 1.0585,
+            sl: 1.0615,
+            tp: 1.0525,
+            rr: 2.0,
+            riskPct: 1,
+            riskAmt: 100,
+            rewardAmt: 200,
+            units: 33333.33,
+            bePrice: 1.0555,
+            auditPassed: true,
+            auditScore: '5/5',
+            status: 'loss',
+            realizedR: -1,
+            realizedPnl: -100,
+            notes: 'Double Tap 1% 細注，15m 跌禁右側等動能入場，掃止損出場。',
+            thumbs: {},
+          },
+          {
+            id: 'sample_' + (now - 3000),
+            timestamp: new Date(now - 3600 * 1000 * 50).toISOString(),
+            symbol: 'BTCUSD',
+            direction: 'long',
+            execution: 'right',
+            session: '美盤',
+            emotion: '冷靜按計劃',
+            grade: 'B',
+            entry: 94200,
+            sl: 93400,
+            tp: 95800,
+            rr: 2.0,
+            riskPct: 2,
+            riskAmt: 200,
+            rewardAmt: 400,
+            units: 0.25,
+            bePrice: 95000,
+            auditPassed: true,
+            auditScore: '5/5',
+            status: 'win',
+            realizedR: 2.0,
+            realizedPnl: 400,
+            notes: '4H 結構突破回測，15m 出原生動能切入。',
+            thumbs: {},
+          },
+        ];
+        state.trades = [...samples, ...state.trades];
+        saveStorage(STORAGE_KEY, state.trades);
+        renderJournal();
+        showToast('已載入 3 筆示範交易紀錄', 'success');
+      });
+
+      // Export CSV / JSON & Import JSON
+      document.getElementById('export-csv-btn').addEventListener('click', () => {
+        if (state.trades.length === 0) {
+          showToast('目前未有紀錄可匯出', 'warning');
+          return;
+        }
+        const headers = ['時間', '資產', '方向', '執行方式', '時段', '評級', '心態', '入場', 'SL', 'TP', 'R:R', '風險%', '狀態', '實得R', '實得盈虧', '自檢', '筆記'];
+        const rows = state.trades.map((t) => [
+          t.timestamp,
+          t.symbol,
+          t.direction === 'long' ? '買升' : '買跌',
+          t.execution === 'left' ? '左側直掛' : '右側等動能',
+          t.session || '',
+          t.grade || '',
+          t.emotion || '',
+          t.entry,
+          t.sl,
+          t.tp,
+          t.rr,
+          t.riskPct,
+          t.status,
+          t.realizedR,
+          t.realizedPnl,
+          t.auditScore,
+          `"${String(t.notes || '').replace(/"/g, '""')}"`,
+        ].join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        downloadFile(csv, `trading_journal_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('已匯出 CSV 檔案');
+      });
+
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        const json = JSON.stringify({ balance: parseFloat(elBalance.value) || 10000, trades: state.trades }, null, 2);
+        downloadFile(json, `trading_journal_backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+        showToast('已下載 JSON 備份');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const imported = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.trades) ? parsed.trades : null);
+            if (!imported) throw new Error('格式不符');
+            state.trades = imported;
+            if (parsed.balance && Number.isFinite(Number(parsed.balance))) {
+              elBalance.value = parsed.balance;
+              saveStorage(BALANCE_KEY, Number(parsed.balance));
+            }
+            saveStorage(STORAGE_KEY, state.trades);
+            renderJournal();
+            recalcAll();
+            showToast(`成功匯入 ${imported.length} 筆紀錄`, 'success');
+          } catch {
+            showToast('匯入失敗：JSON 檔案格式不正確', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // Init
+      const savedBalance = loadStorage(BALANCE_KEY, null);
+      if (savedBalance && Number.isFinite(savedBalance) && savedBalance > 0) elBalance.value = savedBalance;
+      const savedTrades = loadStorage(STORAGE_KEY, []);
+      if (Array.isArray(savedTrades)) state.trades = savedTrades;
+      const savedApi = loadStorage(API_KEY_STORAGE, null);
+      if (savedApi && typeof savedApi === 'object') state.apiCfg = { ...state.apiCfg, ...savedApi };
+
+      updateApiDot();
+      updateRiskPresetUI();
+      updateBadgeCount();
+      updateRiskRedlines();
+      renderFib();
+      recalcAll();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
